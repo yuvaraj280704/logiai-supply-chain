@@ -1,0 +1,188 @@
+{
+  "status": "Trained from SQLite Database (shipments.db + risk_analysis.db + ai_solutions.db)",
+  "database_source": "SQLite Relational Store",
+  "train_size": 960,
+  "test_size": 240,
+  "timestamp": "2026-11-19 12:31:51",
+  "risk_classifier": {
+    "accuracy": 0.8333,
+    "precision": 0.7596,
+    "recall": 0.8333,
+    "f1_score": 0.792,
+    "confusion_matrix": [
+      [
+        46,
+        8,
+        0,
+        0
+      ],
+      [
+        5,
+        134,
+        0,
+        1
+      ],
+      [
+        0,
+        12,
+        0,
+        12
+      ],
+      [
+        0,
+        2,
+        0,
+        20
+      ]
+    ],
+    "labels": [
+      "Low Risk",
+      "Medium Risk",
+      "High Risk",
+      "Critical Risk"
+    ]
+  },
+  "risk_regressor": {
+    "mae": 0.4816,
+    "rmse": 0.6204,
+    "r2_score": 0.9245
+  },
+  "sla_predictor": {
+    "accuracy": 0.7167,
+    "precision": 0.7568,
+    "recall": 0.7778,
+    "f1_score": 0.7671,
+    "confusion_matrix": [
+      [
+        60,
+        36
+      ],
+      [
+        32,
+        112
+      ]
+    ],
+    "labels": [
+      "No Breach",
+      "SLA Breach"
+    ]
+  },
+  "solution_recommender": {
+    "accuracy": 0.9708,
+    "precision": 0.9603,
+    "recall": 0.9708,
+    "f1_score": 0.9633,
+    "confusion_matrix": [
+      [
+        6,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        45,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        57,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        3,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        1,
+        19,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        10,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        44,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        5,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        49
+      ]
+    ],
+    "labels": [
+      "Alternative Fleet & Carrier Dispatch",
+      "Alternative Flight Re-booking",
+      "Alternative Port Divert",
+      "Alternative Rail Corridor Shift",
+      "Alternative Regulatory Border Corridor",
+      "Alternative Road Corridor Divert",
+      "Alternative Route Weather Bypass",
+      "Modal Shift to Rail Intermodal",
+      "Standard Route Adherence"
+    ]
+  }
+}
