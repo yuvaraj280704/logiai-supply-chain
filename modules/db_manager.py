@@ -215,6 +215,14 @@ def push_csv_to_databases(csv_path=SAMPLE_DATA_PATH):
     print(f"  2. risk_analysis.db ({len(df_risk)} rows)")
     print(f"  3. ai_solutions.db ({len(df_solutions)} rows)")
 
+    return {
+        "status": "success",
+        "records_migrated": len(df),
+        "shipments_count": len(df_shipments),
+        "risk_count": len(df_risk),
+        "solutions_count": len(df_solutions)
+    }
+
 def get_training_dataset_from_db() -> pd.DataFrame:
     """
     CRUCIAL: Retrieves the complete training dataset directly from SQLite databases.
