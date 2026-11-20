@@ -98,7 +98,7 @@ def render_data_sources_page(df: pd.DataFrame):
                 conn.close()
             elif "prediction_logs" in selected_db:
                 conn = get_db_connection(RISK_ANALYSIS_DB_PATH)
-                q_df = pd.read_sql_query("SELECT * FROM prediction_logs ORDER BY id DESC LIMIT 50;", conn)
+                q_df = pd.read_sql_query("SELECT * FROM prediction_logs ORDER BY log_id DESC LIMIT 50;", conn)
                 conn.close()
             elif "risk_analysis" in selected_db:
                 conn = get_db_connection(RISK_ANALYSIS_DB_PATH)
