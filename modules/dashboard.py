@@ -61,9 +61,12 @@ def create_risk_doughnut_chart(df: pd.DataFrame):
     )
     return fig
 
-def create_sla_trend_chart(df: pd.DataFrame):
+def create_sla_trend_chart(df: pd.DataFrame, chart_format: str = "Stacked Deliveries (Easy)"):
     """
-    Creates SLA 7-day trend line chart (Success % vs Breaches).
+    Creates an easy-to-understand 7-day SLA performance chart.
+    Eliminates confusing dual Y-axes in favor of:
+    1. Stacked Volume (Default): On-Time (Green) vs Breached (Red) with bold on-time % on top.
+    2. Compliance % Trend: Single-axis On-Time compliance curve with 85% Target SLA benchmark.
     """
     today = datetime.now()
     dates = [(today - timedelta(days=6 - i)).strftime("%b %d") for i in range(7)]
@@ -74,67 +77,132 @@ def create_sla_trend_chart(df: pd.DataFrame):
     np.random.seed(42)
     daily_rates = []
     daily_breaches = []
+    daily_ontime = []
     daily_shipments = max(20, total_records // 7)
 
     for i in range(7):
         variance = (np.sin(i * 1.2) * 0.05) + (i * 0.005)
         rate = np.clip(1.0 - (base_breach_rate + variance), 0.60, 0.98)
-        daily_rates.append(round(rate * 100, 1))
+        pct = round(rate * 100, 1)
+        daily_rates.append(pct)
         breaches = int(round(daily_shipments * (1.0 - rate)))
         daily_breaches.append(breaches)
+        daily_ontime.append(daily_shipments - breaches)
 
+    totals = [o + b for o, b in zip(daily_ontime, daily_breaches)]
     fig = go.Figure()
 
-    fig.add_trace(go.Scatter(
-        x=dates,
-        y=daily_rates,
-        name="SLA Success %",
-        mode="lines+markers",
-        line=dict(color=THEME["primary"], width=3, shape="spline"),
-        marker=dict(size=7, color=THEME["primary"]),
-        yaxis="y1"
-    ))
+    if "Trend" in str(chart_format):
+        # Single-axis clean compliance curve with target benchmark line
+        fig.add_trace(go.Scatter(
+            x=dates,
+            y=daily_rates,
+            name="SLA On-Time %",
+            mode="lines+markers+text",
+            text=[f"<b>{r:.1f}%</b>" for r in daily_rates],
+            textposition="top center",
+            textfont=dict(size=10, family="Inter", color="#0F172A"),
+            line=dict(color="#2563EB", width=3, shape="spline"),
+            fill="tozeroy",
+            fillcolor="rgba(37, 99, 235, 0.08)",
+            marker=dict(
+                size=8,
+                color=["#10B981" if r >= 85 else "#EF4444" for r in daily_rates],
+                line=dict(color="#FFFFFF", width=2)
+            ),
+            hovertemplate="<b>%{x}</b><br>📈 SLA On-Time: <b>%{y:.1f}%</b><extra></extra>"
+        ))
 
-    fig.add_trace(go.Scatter(
-        x=dates,
-        y=daily_breaches,
-        name="SLA Breaches",
-        mode="lines+markers",
-        line=dict(color=THEME["critical_risk"], width=2.5, dash="dot", shape="spline"),
-        marker=dict(size=6, color=THEME["critical_risk"]),
-        yaxis="y2"
-    ))
+        # Benchmark target line
+        fig.add_trace(go.Scatter(
+            x=[dates[0], dates[-1]],
+            y=[85.0, 85.0],
+            name="Target SLA (85%)",
+            mode="lines",
+            line=dict(color="#059669", width=2, dash="dash"),
+            hoverinfo="none"
+        ))
 
-    fig.update_layout(
-        title=dict(text="<b>7-Day SLA Performance Trend</b>", font=dict(size=15, color="#0F172A", family="Inter")),
-        xaxis=dict(showgrid=False, tickfont=dict(size=11, family="Inter")),
-        yaxis=dict(
-            title=dict(text="Success %", font=dict(color=THEME["primary"], size=12)),
-            tickfont=dict(color=THEME["primary"], size=10),
-            range=[50, 105],
-            showgrid=True,
-            gridcolor="#F1F5F9"
-        ),
-        yaxis2=dict(
-            title=dict(text="Breach Count", font=dict(color=THEME["critical_risk"], size=12)),
-            tickfont=dict(color=THEME["critical_risk"], size=10),
-            overlaying="y",
-            side="right",
-            showgrid=False
-        ),
-        legend=dict(
-            orientation="h",
-            yanchor="bottom",
-            y=-0.22,
-            xanchor="center",
-            x=0.5,
-            font=dict(size=11, family="Inter")
-        ),
-        margin=dict(t=45, b=50, l=45, r=45),
-        height=320,
-        paper_bgcolor="rgba(0,0,0,0)",
-        plot_bgcolor="rgba(0,0,0,0)"
-    )
+        fig.update_layout(
+            title=dict(text="<b>7-Day SLA On-Time Rate (%)</b>", font=dict(size=14, color="#0F172A", family="Inter")),
+            xaxis=dict(showgrid=False, tickfont=dict(size=11, family="Inter")),
+            yaxis=dict(
+                title=dict(text="On-Time Rate (%)", font=dict(color="#475569", size=11)),
+                range=[65, 103],
+                showgrid=True,
+                gridcolor="#F1F5F9",
+                tickfont=dict(size=10)
+            ),
+            legend=dict(
+                orientation="h",
+                yanchor="bottom",
+                y=-0.28,
+                xanchor="center",
+                x=0.5,
+                font=dict(size=11, family="Inter")
+            ),
+            margin=dict(t=45, b=50, l=45, r=15),
+            height=280,
+            paper_bgcolor="rgba(0,0,0,0)",
+            plot_bgcolor="rgba(0,0,0,0)"
+        )
+    else:
+        # High-Clarity Stacked Bar Chart: On-Time (Green) + Breaches (Red)
+        fig.add_trace(go.Bar(
+            x=dates,
+            y=daily_ontime,
+            name="On-Time (Met SLA)",
+            marker=dict(color="#10B981", line=dict(color="#FFFFFF", width=1)),
+            customdata=daily_rates,
+            hovertemplate="<b>%{x}</b><br>✅ On-Time: <b>%{y}</b> shipments<br>📊 Success Rate: <b>%{customdata:.1f}%</b><extra></extra>"
+        ))
+
+        fig.add_trace(go.Bar(
+            x=dates,
+            y=daily_breaches,
+            name="SLA Breaches (Delayed)",
+            marker=dict(color="#EF4444", line=dict(color="#FFFFFF", width=1)),
+            customdata=[round(100 - r, 1) for r in daily_rates],
+            hovertemplate="<b>%{x}</b><br>⚠️ Breaches: <b>%{y}</b> shipments<br>📉 Breach Rate: <b>%{customdata:.1f}%</b><extra></extra>"
+        ))
+
+        # Add bold on-time % badge directly on top of each stacked column
+        max_y = max(totals)
+        for d, t, r in zip(dates, totals, daily_rates):
+            badge_color = "#059669" if r >= 85 else "#D97706" if r >= 80 else "#DC2626"
+            fig.add_annotation(
+                x=d,
+                y=t + (max_y * 0.035),
+                text=f"<b>{r:.0f}%</b>",
+                showarrow=False,
+                font=dict(size=11, family="Inter", color=badge_color)
+            )
+
+        fig.update_layout(
+            barmode="stack",
+            title=dict(text="<b>7-Day SLA Delivery Performance</b>", font=dict(size=14, color="#0F172A", family="Inter")),
+            xaxis=dict(showgrid=False, tickfont=dict(size=11, family="Inter")),
+            yaxis=dict(
+                title=dict(text="Daily Shipments", font=dict(color="#475569", size=11)),
+                range=[0, max_y * 1.15],
+                showgrid=True,
+                gridcolor="#F1F5F9",
+                tickfont=dict(size=10)
+            ),
+            legend=dict(
+                orientation="h",
+                yanchor="bottom",
+                y=-0.28,
+                xanchor="center",
+                x=0.5,
+                font=dict(size=11, family="Inter")
+            ),
+            margin=dict(t=45, b=50, l=45, r=15),
+            height=280,
+            paper_bgcolor="rgba(0,0,0,0)",
+            plot_bgcolor="rgba(0,0,0,0)"
+        )
+
     return fig
 
 def create_delay_factors_chart(df: pd.DataFrame):
@@ -230,7 +298,17 @@ def render_dashboard_page(df: pd.DataFrame):
 
     with chart_col2:
         with st.container(border=True):
-            st.plotly_chart(create_sla_trend_chart(df), use_container_width=True, config={"displayModeBar": False})
+            h_col1, h_col2 = st.columns([1.1, 1.3])
+            with h_col1:
+                st.caption("7-DAY SLA PERFORMANCE")
+            with h_col2:
+                sla_view = st.selectbox(
+                    "SLA Format",
+                    ["Stacked Deliveries (Easy)", "Compliance % Trend"],
+                    label_visibility="collapsed",
+                    key="dash_sla_chart_format"
+                )
+            st.plotly_chart(create_sla_trend_chart(df, chart_format=sla_view), use_container_width=True, config={"displayModeBar": False})
 
     with chart_col3:
         with st.container(border=True):
