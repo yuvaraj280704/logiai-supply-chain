@@ -259,7 +259,7 @@ def render_dashboard_page(df: pd.DataFrame):
     user_role = u.get("role", "Director")
     now_str = datetime.now().strftime("%b %d, %Y | %H:%M")
 
-    st.title("📊 Shipment Delivery Risk Prediction & Operations Dashboard")
+    st.markdown('<h1 style="font-size: 1.75rem; font-weight: 700; color: #0F172A; margin: 0; padding-bottom: 4px;">📊 Shipment Delivery Risk Prediction & Operations Dashboard</h1>', unsafe_allow_html=True)
     st.caption(f"🟢 Live System • {now_str} | Operator: **{user_name}** ({user_role}) | Autonomous ML Risk Intelligence")
     st.write("")
 
