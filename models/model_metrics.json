@@ -3,7 +3,7 @@
   "database_source": "SQLite Relational Store",
   "train_size": 960,
   "test_size": 240,
-  "timestamp": "2026-11-19 12:31:51",
+  "timestamp": "2026-11-20 11:36:41",
   "risk_classifier": {
     "accuracy": 0.8333,
     "precision": 0.7596,

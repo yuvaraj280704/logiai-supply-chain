@@ -226,10 +226,24 @@ def push_csv_to_databases(csv_path=SAMPLE_DATA_PATH):
 def get_training_dataset_from_db() -> pd.DataFrame:
     """
     CRUCIAL: Retrieves the complete training dataset directly from SQLite databases.
-    Performs SQL relational queries across shipments.db, risk_analysis.db, and ai_solutions.db.
-    The AI models are trained STRICTLY using this function.
+    Checks primary database/logiai.db first, and falls back to relational joined stores.
+    The AI models are trained STRICTLY using verified historical SQLite records.
     """
-    # Verify databases exist
+    # 1. Check Primary SQLite Database (database/logiai.db)
+    try:
+        from database.db_connection import PRIMARY_DB_PATH, get_db_connection
+        if PRIMARY_DB_PATH.exists():
+            conn_p = get_db_connection()
+            try:
+                df_p = pd.read_sql_query("SELECT * FROM shipments WHERE is_verified_outcome = 1", conn_p)
+                if not df_p.empty and len(df_p) >= 50:
+                    return df_p
+            finally:
+                conn_p.close()
+    except Exception:
+        pass
+
+    # 2. Fallback to companion databases
     if not SHIPMENTS_DB_PATH.exists() or not RISK_ANALYSIS_DB_PATH.exists() or not AI_SOLUTIONS_DB_PATH.exists():
         push_csv_to_databases()
 

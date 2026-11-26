@@ -263,30 +263,58 @@ def render_dashboard_page(df: pd.DataFrame):
     st.caption(f"🟢 Live System • {now_str} | Operator: **{user_name}** ({user_role}) | Autonomous ML Risk Intelligence")
     st.write("")
 
-    # 2. Dynamic KPI Calculation
-    kpis = calculate_kpis(df)
+    # 2. Direct SQLite High-Performance KPI Aggregation
+    try:
+        from database.db_operations import get_dashboard_summary_stats
+        db_stats = get_dashboard_summary_stats()
+    except Exception:
+        db_stats = {}
 
-    # 5 Summary Cards in one row
+    kpis = calculate_kpis(df)
+    total_shp = db_stats.get("total_shipments", kpis["total_shipments"])
+    crit_shp = db_stats.get("critical_shipments", kpis["high_risk"])
+    high_shp = db_stats.get("high_priority_shipments", kpis["medium_risk"])
+    delayed_shp = db_stats.get("delayed_shipments", kpis["sla_breaches"])
+    ontime_shp = db_stats.get("ontime_shipments", max(0, total_shp - delayed_shp))
+
+    # Row 1: Shipment Priority & Delivery Integrity Cards
     col1, col2, col3, col4, col5 = st.columns(5)
     with col1:
         with st.container(border=True):
-            st.metric("Total Shipments", f"{kpis['total_shipments']:,}", "Active Fleet")
-
+            st.metric("Total Shipments", f"{total_shp:,}", "Active Fleet Manifest")
     with col2:
         with st.container(border=True):
-            st.metric("High Risk (8-10)", f"{kpis['high_risk']:,}", f"{kpis['high_risk_pct']}% Critical", delta_color="inverse")
-
+            st.metric("Critical Priority", f"{crit_shp:,}", "Urgent Telematics", delta_color="inverse")
     with col3:
         with st.container(border=True):
-            st.metric("Medium Risk (4-7)", f"{kpis['medium_risk']:,}", f"{kpis['med_risk_pct']}% Advisory", delta_color="off")
-
+            st.metric("High Priority", f"{high_shp:,}", "Priority Corridor")
     with col4:
         with st.container(border=True):
-            st.metric("Low Risk (1-3)", f"{kpis['low_risk']:,}", f"{kpis['low_risk_pct']}% Nominal", delta_color="normal")
-
+            delayed_pct = round((delayed_shp / max(1, total_shp)) * 100, 1)
+            st.metric("Delayed / Breached", f"{delayed_shp:,}", f"{delayed_pct}% Delayed", delta_color="inverse")
     with col5:
         with st.container(border=True):
-            st.metric("Predicted SLA Breaches", f"{kpis['sla_breaches']:,}", f"{kpis['sla_breach_pct']}% Delayed", delta_color="inverse")
+            ontime_pct = round((ontime_shp / max(1, total_shp)) * 100, 1)
+            st.metric("On-Time Deliveries", f"{ontime_shp:,}", f"{ontime_pct}% On Schedule", delta_color="normal")
+
+    # Row 2: Fleet Telematics, Drivers & Maintenance Live Status from SQLite
+    if db_stats:
+        f_col1, f_col2, f_col3, f_col4, f_col5 = st.columns(5)
+        with f_col1:
+            with st.container(border=True):
+                st.metric("Fleet Assets", f"{db_stats.get('total_vehicles', 0):,}", f"{db_stats.get('available_vehicles', 0)} Available")
+        with f_col2:
+            with st.container(border=True):
+                st.metric("Vehicles On Route", f"{db_stats.get('on_trip_vehicles', 0):,}", "Active Hauls")
+        with f_col3:
+            with st.container(border=True):
+                st.metric("Maintenance Alerts", f"{db_stats.get('maintenance_alerts', 0):,}", "Overdue / Inspection", delta_color="inverse")
+        with f_col4:
+            with st.container(border=True):
+                st.metric("Drivers Available", f"{db_stats.get('available_drivers', 0):,}", f"{db_stats.get('total_drivers', 0)} Total Roster")
+        with f_col5:
+            with st.container(border=True):
+                st.metric("Verified AI Training Pool", f"{db_stats.get('verified_historical_count', 0):,}", "Ground Truth SQLite", delta_color="normal")
 
     st.write("")
 

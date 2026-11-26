@@ -270,9 +270,17 @@ def generate_sample_dataset(file_path=SAMPLE_DATA_PATH, num_records=1200, seed=4
 
 def load_shipment_data(file_path=SAMPLE_DATA_PATH) -> pd.DataFrame:
     """
-    Loads shipment data directly from the SQLite database ecosystem.
-    Falls back to CSV if SQLite databases are not yet populated.
+    Loads shipment data directly from the primary SQLite database (database/logiai.db).
+    Falls back to legacy database stores or CSV if not yet populated.
     """
+    try:
+        from database.db_operations import get_all_shipments
+        db_df = get_all_shipments()
+        if db_df is not None and not db_df.empty and len(db_df) >= 10:
+            return db_df
+    except Exception:
+        pass
+
     try:
         from modules.db_manager import get_all_shipments_from_db, push_csv_to_databases
         db_df = get_all_shipments_from_db()

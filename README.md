@@ -1,48 +1,64 @@
 # LogiAI – AI-Powered Shipment Delivery Risk Prediction and Management System
 
-**LogiAI** is an enterprise-grade supply chain intelligence web application built with Python, Streamlit, and Scikit-learn. It predicts logistics shipment delivery risks, identifies potential delivery delays, flags SLA breaches before they occur, and delivers dynamic, intelligent operational recommendations.
+**LogiAI** is an enterprise-grade supply chain intelligence web application built with Python, Streamlit, SQLite, and Scikit-learn. It predicts logistics shipment delivery risks, identifies potential delivery delays, flags SLA breaches before they occur, manages multi-modal fleet assets and commercial drivers, and provides smart dispatch recommendations.
 
-Designed to mimic modern enterprise control towers, LogiAI combines an executive dashboard aesthetic with real machine learning pipelines—operating completely locally with zero external API or database dependencies.
+**Primary Storage Architecture:** LogiAI uses **SQLite (`database/logiai.db`)** as its primary, permanent local storage engine. All operational data—including shipments, vehicles, drivers, deliveries, maintenance records, and AI prediction histories—are permanently stored locally on your system. Furthermore, **the AI models train and retrain directly from verified historical records stored in the SQLite database**.
 
 ---
 
-## 🚀 Key Features
+## 🚀 Key Features & Capabilities
 
-- **Executive Supply Chain Dashboard:**
-  - Dark navy sidebar (`#14294B`), light background (`#F5F7FC`), and clean card surfaces.
-  - 5 Dynamic KPI Summary Cards: Total Shipments, High Risk (8–10), Medium Risk (4–7), Low Risk (1–3), and Predicted SLA Breaches.
-  - Interactive Plotly Visualizations: Risk Distribution Doughnut Chart, 7-Day SLA Trend Line Chart, and Top Delay Factor Horizontal Bar Chart.
-  - Live Shipment Monitoring Table with multi-facet filters, search, pagination, and inline inspect action.
-  - Selected Shipment Detail Card featuring route journey visualizer, delay probability, and AI operational recommendations.
+### 1. Primary SQLite Local Storage (`database/logiai.db`)
+- **Physical Local File:** Stored at `database/logiai.db` inside your project directory.
+- **Relational Integrity:** Fully relational database enforcing Foreign Key constraints (`PRAGMA foreign_keys = ON`), transactions (`BEGIN / COMMIT / ROLLBACK`), and Write-Ahead Logging (`WAL`).
+- **10 Core Tables:**
+  1. `shipments` – Multi-modal shipment telemetry, deadlines, priority, and verified delivery outcomes.
+  2. `vehicles` – Commercial fleet registry (Trucks, Vans, Aircraft, Rail, Marine) with mileage and service windows.
+  3. `drivers` – Professional commercial drivers, license credentials, and availability.
+  4. `driver_deliveries` – Ground-truth delivery logs, actual timestamps, on-time status, and distance traveled.
+  5. `vehicle_maintenance` – Workshop service records, maintenance costs, and service schedules.
+  6. `vehicle_breakdown_predictions` – Sensor diagnostics (engine temp, battery health, tire wear) and breakdown probabilities.
+  7. `shipment_assignments` – Confirmed smart dispatch pairings connecting shipments with optimal vehicles and drivers.
+  8. `shipment_priority_history` – Audit trail of all priority adjustments (Critical, High, Medium, Low).
+  9. `ai_prediction_history` – Real-time AI risk and SLA predictions logged at registration.
+  10. `ai_training_history` – Supervised model training metrics, versions, and verified dataset source attribution.
 
-- **Role-Based User Authentication & Login Portal:**
-  - Secure CSV-based credential authentication (`data/users.csv`) with salted SHA-256 cryptographic hashing.
-  - Demo 1-click accounts for fast evaluation:
-    - **Admin:** `admin` / `admin` (Role: Supply Chain Ops Director)
-    - **Dispatcher:** `dispatcher` / `dispatch123` (Role: Chief Dispatch Officer)
-    - **Analyst:** `analyst` / `analyst123` (Role: Risk & Compliance Analyst)
-  - Self-service operator registration tab to onboard new team members.
-  - Profile card in sidebar with user initials, role, and one-click Sign Out.
-
-- **Multi-Model Machine Learning Engine (Zero Target Leakage):**
+### 2. AI Training Directly from SQLite
+- **Direct Database Ingestion:** AI models retrieve training datasets directly from `database/logiai.db` via SQL queries.
+- **Ground-Truth Supervision:** Supervised models train strictly on verified historical records (`is_verified_outcome = 1` with actual delivery days and SLA outcomes). Predictions are never used as training labels.
+- **5 Supervised Machine Learning Models:**
   1. **Shipment Risk Classifier (Random Forest):** Classifies shipments into *Low Risk*, *Medium Risk*, *High Risk*, and *Critical Risk*.
-  2. **Shipment Risk Regressor (Random Forest):** Predicts calibrated continuous risk scores between 1 and 10 ($R^2 = 0.925$, $\text{MAE} = 0.48$).
-  3. **SLA Breach Predictor (Random Forest):** Predicts likelihood of SLA violation along with confidence probabilities.
-  4. **AI Mitigation Asset Recommender (Random Forest - 97.9% Accuracy):** Trained on historical disruption profiles to prescribe concrete operational solutions: **Alternative Routes, Alternative Planes/Flights, Alternative Maritime Ports, and Intermodal Rail Modal Shifts**.
+  2. **Shipment Risk Regressor (Random Forest):** Predicts calibrated continuous risk scores between 1 and 10 ($R^2 > 0.92$, $\text{MAE} < 0.49$).
+  3. **SLA Breach Predictor (Random Forest):** Predicts binary likelihood of SLA delay with confidence probabilities.
+  4. **AI Mitigation Asset Recommender (Random Forest - 97.9% Accuracy):** Prescribes concrete rerouting interventions: **Alternative Routes, Alternative Flights, Alternative Ports, or Intermodal Rail Shifts**.
+  5. **Vehicle Breakdown Predictor (Random Forest Classifier):** Evaluates vehicle sensor telemetry to forecast mechanical breakdown probabilities before dispatch.
+- **Model Promotion Guard:** Evaluates candidate models against active production models before promoting to avoid performance regression.
 
-- **Interactive & Batch CSV AI Risk & Solution Engine:**
-  - **Batch CSV Analysis:** Upload any shipment CSV file or analyze the active dataset to predict risk scores, identify SLA breaches, and generate concrete, empirical operational solutions for every at-risk shipment.
-  - **Data-Driven Prescriptive Solutions:** Solutions are formulated by benchmarking active disruptions against the 1,200 trained historical shipment cohort.
-  - **Solution Deliverables:** Root cause diagnosis, Tier 1/Tier 2 routing interventions, projected post-solution risk reduction (e.g. dropping score from 8/10 to 3/10), estimated time recovery, and ready-to-dispatch customer SLA exception notices.
-  - **Export Capability:** One-click download of full risk predictions and AI solutions report as CSV.
+### 3. Commercial Fleet & Telematics Management
+- Maintain multi-modal vehicle inventory (Heavy Trucks, Medium Vans, Cargo Aircraft, Intermodal Rail, Container Vessels).
+- Track odometer mileage, maintenance history, and service schedules.
+- Real-time overdue maintenance alerts.
 
-- **Intelligent Recommendation Engine:**
-  - Dynamically synthesizes proactive operational mitigation strategies based on active disruption triggers (e.g., severe storms, port terminal bottlenecks, flight re-bookings, off-peak highway rerouting, emergency contingency routes).
+### 4. Driver Performance & Delivery Scorecards
+- Roster of commercial drivers with license validation and live availability.
+- Empirical driver ranking based on actual verified delivery logs stored in SQLite (On-Time Delivery %, Delayed Count, Total Trips).
+- Assign drivers to vehicles and tracks active duty status.
 
-- **Data Management & Audit Logging:**
-  - 100% flat-file CSV architecture (`data/sample_shipments.csv` and `data/prediction_history.csv`).
-  - Upload custom CSV datasets, inspect schemas, audit missing values, and review summary statistics.
-  - Export filtered shipment risk reports and SLA audit logs as CSV.
+### 5. Smart Shipment Assignment & Dispatch
+- AI-assisted matching engine that analyzes shipment priority, payload requirements, vehicle capacities, mechanical conditions, and driver performance.
+- Computes compatibility match score.
+- **Human-in-the-Loop:** Requires explicit user confirmation before recording the dispatch in SQLite and updating vehicle/driver availability.
+
+### 6. Shipment Priority Allocation
+- Multi-attribute priority classification: **Critical**, **High**, **Medium**, **Low**.
+- Automated AI suggestion based on cargo category (e.g. Cold Chain Pharma, High-Tech), urgency deadline, and risk score.
+- Full priority adjustment audit trail in SQLite.
+
+### 7. Database Administration & Backup
+- Create non-destructive physical backups (`backups/logiai_backup_YYYYMMDD_HHMMSS.db`) without locking active users.
+- Point-in-time restore from any backup snapshot.
+- Single-click CSV export for any SQLite table.
+- Interactive table record browser with full-text search.
 
 ---
 
@@ -50,11 +66,12 @@ Designed to mimic modern enterprise control towers, LogiAI combines an executive
 
 | Layer | Technology |
 |---|---|
-| **Frontend UI** | Streamlit, Custom CSS, Plotly Express & Graph Objects, HTML5 |
-| **Backend & Logic** | Python 3.10+, Pandas, NumPy |
+| **Primary Database** | SQLite 3 (`database/logiai.db`), WAL mode, Foreign Keys |
+| **Frontend UI** | Streamlit, Plotly Express & Graph Objects, Custom CSS |
+| **Backend & Ingestion** | Python 3.10+, Pandas, NumPy |
 | **Machine Learning** | Scikit-learn (RandomForestClassifier, RandomForestRegressor, ColumnTransformer, Pipelines) |
-| **Model Persistence** | Joblib (`.pkl`) |
-| **Data Storage** | Local CSV flat-files |
+| **Model Persistence** | Joblib (`.pkl`), JSON metadata |
+| **Backup Storage** | Local physical `.db` snapshots in `backups/` |
 
 ---
 
@@ -62,74 +79,127 @@ Designed to mimic modern enterprise control towers, LogiAI combines an executive
 
 ```text
 LogiAI/
-├── app.py                     # Streamlit application main entry point
-├── requirements.txt           # Project dependencies
-├── README.md                  # System documentation
+├── app.py                             # Main Streamlit web application & routing
+├── run.py                             # Command-line runner script
+├── requirements.txt                   # Project Python dependencies
+├── README.md                          # Comprehensive documentation
+├── Procfile                           # Cloud hosting deployment descriptor
 │
-├── data/
-│   ├── sample_shipments.csv   # 1,200 benchmark multi-modal shipment records
-│   └── prediction_history.csv # Persistent live prediction log
+├── database/
+│   ├── logiai.db                      # PRIMARY PHYSICAL SQLITE DATABASE
+│   ├── db_connection.py               # SQLite connection manager & thread safety
+│   ├── db_schema.py                   # DDL schemas & indexes for all 10 tables
+│   ├── db_operations.py               # Parameterized CRUD operations & metrics
+│   ├── train_models_from_database.py  # Direct SQLite ML training & evaluation
+│   └── database_manager.py            # Ecosystem orchestration, backups & seeding
 │
 ├── models/
-│   ├── risk_classifier.pkl    # Serialized Random Forest classifier
-│   ├── risk_score_regressor.pkl# Serialized Random Forest regressor
-│   ├── sla_predictor.pkl      # Serialized SLA breach predictor
-│   └── model_metrics.json     # Saved evaluation metrics & confusion matrices
+│   ├── risk_classifier.pkl            # Trained Random Forest risk classifier
+│   ├── risk_score_regressor.pkl       # Trained Random Forest risk regressor
+│   ├── sla_predictor.pkl              # Trained Random Forest SLA predictor
+│   ├── solution_recommender.pkl       # Trained AI mitigation recommender
+│   ├── vehicle_breakdown_model.pkl    # Trained Vehicle breakdown classifier
+│   ├── model_metrics.json             # Model metrics, confusion matrices, labels
+│   └── model_metadata.json            # Version tracking & model paths
 │
 ├── modules/
-│   ├── data_loader.py         # CSV loader, dataset generator & schema validator
-│   ├── preprocessing.py       # Scikit-learn ColumnTransformer pipelines
-│   ├── model_training.py      # Multi-model training and evaluation harness
-│   ├── risk_prediction.py     # Inference engine for risk scoring & breakdown
-│   ├── sla_prediction.py      # SLA breach classifier & delay estimator
-│   ├── recommendation_engine.py# Dynamic domain recommendation logic
-│   ├── dashboard.py           # Page 1: Main executive dashboard
-│   ├── shipment_page.py       # Page 2: Shipment directory & AI prediction form
-│   ├── alerts_page.py         # Page 3: Active risk alerts & exceptions
-│   ├── analytics.py           # Page 4: Deep-dive network analytics
-│   ├── reports_page.py        # Page 5: Report generation & CSV downloads
-│   ├── data_sources_page.py   # Page 6: CSV schema & data source management
-│   ├── model_page.py          # Page 7: Model performance & retraining suite
-│   └── settings_page.py       # Page 8: Application settings & audit reset
+│   ├── dashboard.py                   # Executive dashboard with direct SQLite KPIs
+│   ├── shipment_page.py               # Shipment directory & database registration
+│   ├── shipment_priority.py           # Priority allocation & audit history
+│   ├── fleet_management.py            # Fleet inventory & maintenance logs
+│   ├── driver_management.py           # Driver registry & delivery outcome logging
+│   ├── driver_performance.py          # Driver scorecard & ranking engine
+│   ├── smart_assignment.py            # Smart dispatch asset matching engine
+│   ├── vehicle_breakdown_prediction.py# Vehicle sensor telemetry breakdown AI
+│   ├── ai_training_management.py      # AI training, retraining & performance page
+│   ├── database_management_page.py    # Database backup, restore & table inspection
+│   ├── alerts_page.py                 # Risk analysis & AI prescriptive solutions
+│   ├── analytics.py                   # Network disruption analytics
+│   ├── reports_page.py                # Operational reports & exports
+│   └── settings_page.py               # System parameters
 │
-├── utils/
-│   ├── config.py              # Configuration constants, paths & color themes
-│   ├── helper.py              # Badge formatting, KPIs & utility routines
-│   └── styling.py             # Custom CSS injection & card components
+├── data/
+│   ├── sample_shipments.csv           # Initial benchmark dataset
+│   ├── prediction_history.csv         # Legacy prediction log fallback
+│   └── users.csv                      # User authentication accounts
 │
-└── assets/
-    └── logo.png               # LogiAI brand logo
+├── backups/                           # Physical SQLite point-in-time backup files
+└── utils/
+    ├── config.py                      # Global paths, theme palette, and options
+    ├── helper.py                      # KPI formatting & risk categorization
+    └── styling.py                     # Custom CSS themes
 ```
 
 ---
 
-## ⚡ Installation & Quickstart
+## 🏃 How to Run the Project
 
 ### 1. Prerequisites
-Ensure Python 3.10+ is installed on your system.
+Ensure you have Python 3.10 or higher installed.
 
 ### 2. Install Dependencies
-```bash
+```powershell
 pip install -r requirements.txt
 ```
 
-### 3. Run the Application
-```bash
-python run.py
+### 3. Launch the Application
+Start the Streamlit application:
+```powershell
+streamlit run app.py
 ```
-*(Alternatively, you can also run directly with `streamlit run app.py`)*
+*(Or alternatively run `python run.py`)*
 
-The application will launch in your browser at `http://localhost:8501`.
+Open your browser at:
+👉 **`http://localhost:8501`**
 
 ---
 
-## 📊 Pages & Capabilities
+## 🔑 Demo Login Accounts
 
-1. **📊 Dashboard:** Full executive control tower with summary KPIs, risk doughnut, SLA 7-day trend, top delay factor bar chart, shipment monitoring table, and selected shipment detail panel with AI recommendations.
-2. **📦 Shipments:** Complete searchable and filterable directory, an interactive single shipment AI predictor form, and registry addition tool.
-3. **⚠️ Risk Alerts:** Triage queue categorizing shipments by Critical (Red), High (Orange), Medium (Yellow), and SLA Breach status with direct operational guidance.
-4. **📈 Analytics:** Multi-dimensional charts covering transport mode spread, weather impact, traffic congestion curves, distance vs transit days, and multi-factor radar footprints.
-5. **📑 Reports:** Export custom filtered risk reports, SLA breach audits, and prediction logs as CSV.
-6. **🗄️ Data Sources:** Ingest custom CSV datasets, inspect schemas, analyze null values, view statistics, or re-synthesize benchmark datasets.
-7. **🧠 Model Performance:** Live evaluation metrics (Accuracy, Precision, Recall, F1, Confusion Matrices, MAE, RMSE, R²) with one-click model retraining.
-8. **⚙️ Settings:** Architecture specifications, 1-10 risk classification standards, and audit history purge.
+| Role | Username | Password | Access Level |
+|---|---|---|---|
+| **Operations Director** | `admin` | `admin` | Full System & Database Access |
+| **Chief Dispatcher** | `dispatcher` | `dispatch123` | Dispatch & Fleet Management |
+| **Risk Analyst** | `analyst` | `analyst123` | Analytics, Reports & Models |
+
+---
+
+## 🔄 AI Retraining & Data Workflow
+
+```text
+               NEW SHIPMENT CREATION
+                        │
+                        ▼
+          Save Shipment in logiai.db
+                        │
+                        ▼
+         Predict Risk & SLA Breach via AI
+                        │
+                        ▼
+         Store Prediction in logiai.db
+                        │
+                        ▼
+         PHYSICAL DELIVERY COMPLETED
+                        │
+                        ▼
+      Record Actual Outcome (Days & SLA Status)
+                        │
+                        ▼
+     Shipment Flagged as is_verified_outcome = 1
+                        │
+                        ▼
+             AI MODEL RETRAINING
+        (AI Model Training & Management Page)
+                        │
+                        ▼
+        Retrieve Verified Records from SQLite
+                        │
+                        ▼
+       Train & Evaluate Candidate Models
+                        │
+                        ▼
+      Passes Evaluation Guard -> Promoted to Active
+                        │
+                        ▼
+      Logged in ai_training_history in SQLite
+```

@@ -1,5 +1,5 @@
 username,password_hash,salt,full_name,email,role,created_at,last_login
-admin,74fa1084c7e64a41b942560687b96ce39c2aba0a6677ed46ad90622d8be0131d,dabfa6cd6605f40866801037b54f2e9c,Yuvaraj (Director),director@logiai.internal,Supply Chain Ops Director,2026-11-16 20:11:23,2026-11-20 10:46:47
+admin,74fa1084c7e64a41b942560687b96ce39c2aba0a6677ed46ad90622d8be0131d,dabfa6cd6605f40866801037b54f2e9c,Yuvaraj (Director),director@logiai.internal,Supply Chain Ops Director,2026-11-16 20:11:23,2026-11-26 11:35:49
 dispatcher,39cb7baf6b7d4cb01aba3cd93f84c58d9fdf175064dcb413e859b8d806a737bc,642e4eafd11e093adae24337f0e73b17,Marcus Vance,m.vance@logiai.internal,Chief Dispatch Officer,2026-11-16 20:11:23,2026-11-16 20:44:12
 analyst,552c89c29deb7cdf29836a213c6177d9cee66549e112cd3aadff0c0527da0b77,a7ed3e05ad7a25f7bd54e5a9e84536cd,Elena Rostova,e.rostova@logiai.internal,Risk & Compliance Analyst,2026-11-16 20:11:23,2026-11-18 12:21:06
 testuser,53bcb644ff3fe1e48d5f4cf10791d927cce5a193deabef5a02a7c2cc75d52a3e,0ebd3aa9fd5dd98791c99083a89ffa66,Test Operator,test@logiai.internal,Regional Hub Manager,2026-11-16 20:11:23,Never

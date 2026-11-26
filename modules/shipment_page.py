@@ -12,7 +12,7 @@ import plotly.express as px
 import plotly.graph_objects as go
 from utils.config import (
     THEME, TRANSPORTATION_MODES, WEATHER_CONDITIONS, LOGISTICS_HUBS,
-    SAMPLE_DATA_PATH
+    SAMPLE_DATA_PATH, PRODUCT_CATEGORIES, SHIPMENT_PRIORITIES, URGENCY_LEVELS
 )
 from utils.helper import (
     get_mode_icon, get_weather_icon
@@ -283,33 +283,56 @@ def render_shipment_page(df: pd.DataFrame):
 
             b1, b2, b3, b4 = st.columns(4)
             with b1:
-                n_weath = st.selectbox("Weather Condition", WEATHER_CONDITIONS, index=0, key="add_weath_box")
+                n_cat = st.selectbox("Cargo Product Category", PRODUCT_CATEGORIES, index=0, key="add_cat_box")
             with b2:
-                n_weath_sev = st.slider("Weather Severity (1=Mild, 5=Severe)", 1, 5, 2, key="add_wsev_box")
+                n_val = st.number_input("Declared Cargo Value (₹)", min_value=100.0, max_value=50000000.0, value=35000.0, step=1000.0, key="add_val_box")
             with b3:
-                n_traf = st.slider("Traffic Congestion (1=Low, 5=Severe)", 1, 5, 2, key="add_traf_box")
+                n_wt = st.number_input("Cargo Weight (kg)", min_value=1.0, max_value=500000.0, value=650.0, step=50.0, key="add_wt_box")
             with b4:
-                n_port = st.slider("Port Congestion (1=Low, 5=Severe)", 1, 5, 1, key="add_port_box")
+                n_urg = st.selectbox("Shipment Urgency Level", URGENCY_LEVELS, index=3, key="add_urg_box")
 
             c1, c2, c3, c4 = st.columns(4)
             with c1:
-                n_flt = st.number_input("Flight Delay (Mins)", 0, 480, 0, key="add_flt_box")
+                n_weath = st.selectbox("Weather Condition", WEATHER_CONDITIONS, index=0, key="add_weath_box")
             with c2:
-                n_geo = st.slider("Geopolitical Risk Level", 1, 5, 1, key="add_geo_box")
+                n_weath_sev = st.slider("Weather Severity (1=Mild, 5=Severe)", 1, 5, 2, key="add_wsev_box")
             with c3:
-                n_hist = st.slider("Carrier Historical Delay (Days)", 0, 10, 0, key="add_hist_box")
+                n_traf = st.slider("Traffic Congestion (1=Low, 5=Severe)", 1, 5, 2, key="add_traf_box")
             with c4:
+                n_port = st.slider("Port Congestion (1=Low, 5=Severe)", 1, 5, 1, key="add_port_box")
+
+            d1, d2, d3, d4 = st.columns(4)
+            with d1:
+                n_flt = st.number_input("Flight Delay (Mins)", 0, 480, 0, key="add_flt_box")
+            with d2:
+                n_geo = st.slider("Geopolitical Risk Level", 1, 5, 1, key="add_geo_box")
+            with d3:
+                n_hist = st.slider("Carrier Historical Delay (Days)", 0, 10, 0, key="add_hist_box")
+            with d4:
                 n_dist = st.number_input("Distance (km)", 50, 20000, 1200, key="add_dist_box")
 
-            n_exp = st.number_input("Expected Transit Days", 1, 60, 4, key="add_exp_box")
-            add_submit = st.form_submit_button("🚀 Save New Shipment to Database", use_container_width=True, type="primary")
+            e1, e2 = st.columns(2)
+            with e1:
+                n_exp = st.number_input("Expected Transit Days", 1, 60, 4, key="add_exp_box")
+            with e2:
+                n_pri = st.selectbox("Assigned Shipment Priority", SHIPMENT_PRIORITIES, index=2, key="add_pri_box")
+
+            add_submit = st.form_submit_button("🚀 Save New Shipment to Database & Run AI Evaluation", use_container_width=True, type="primary")
 
         if add_submit:
             new_record = {
                 "shipment_id": n_id,
                 "origin": n_orig,
                 "destination": n_dest,
+                "source_location": n_orig,
+                "destination_location": n_dest,
                 "transportation_mode": n_mode,
+                "transport_mode": n_mode,
+                "product_category": n_cat,
+                "product_value": n_val,
+                "shipment_weight": n_wt,
+                "urgency_level": n_urg,
+                "shipment_priority": n_pri,
                 "weather_condition": n_weath,
                 "weather_severity": n_weath_sev,
                 "traffic_congestion": n_traf,
@@ -318,22 +341,77 @@ def render_shipment_page(df: pd.DataFrame):
                 "geopolitical_risk": n_geo,
                 "historical_delay": n_hist,
                 "shipment_distance": n_dist,
+                "distance": n_dist,
                 "expected_delivery_days": n_exp,
-                "actual_delivery_days": n_exp
+                "actual_delivery_days": n_exp,
+                "delivery_deadline": (datetime.now() + timedelta(days=n_exp)).strftime("%Y-%m-%d"),
+                "is_verified_outcome": 0,
+                "delivery_status": "Pending Dispatch"
             }
+
+            # 1. AI Real-Time Risk & SLA Evaluation
+            pred_score = 4
+            pred_risk_cat = "Medium Risk"
+            pred_sla_breach = 0
+            pred_sla_status = "On-Time"
+            pred_action = "Standard Corridor"
+
+            try:
+                from modules.risk_prediction import predict_shipment_risk
+                r_pred = predict_shipment_risk(new_record)
+                pred_score = int(r_pred.get("risk_score", 4))
+                pred_risk_cat = str(r_pred.get("risk_category", "Medium Risk"))
+            except Exception:
+                pass
+
+            try:
+                from modules.sla_prediction import predict_sla_breach
+                sla_res = predict_sla_breach(new_record)
+                pred_sla_breach = 1 if sla_res.get("is_breach") else 0
+                pred_sla_status = "⚠️ Breached" if pred_sla_breach else "✓ On-Time"
+            except Exception:
+                pass
+
+            try:
+                from modules.recommendation_engine import generate_risk_solution
+                sol_res = generate_risk_solution(new_record, risk_score=pred_score, sla_breach=bool(pred_sla_breach))
+                pred_action = sol_res.get("recommended_action_type", "Standard Corridor Monitoring")
+            except Exception:
+                pass
+
+            new_record["risk_score"] = pred_score
+            new_record["risk_category"] = pred_risk_cat
+            new_record["sla_breach"] = pred_sla_breach
+            new_record["sla_status"] = pred_sla_status
+            new_record["recommended_action_type"] = pred_action
+
+            # 2. Persist to Primary SQLite Database (database/logiai.db)
+            try:
+                from database.db_operations import insert_or_update_shipment, record_ai_prediction
+                insert_or_update_shipment(new_record)
+                record_ai_prediction({
+                    "shipment_id": n_id,
+                    "risk_score": pred_score,
+                    "risk_category": pred_risk_cat,
+                    "sla_prediction": pred_sla_status,
+                    "ai_recommendation": pred_action
+                })
+            except Exception as pe:
+                st.warning(f"Primary SQLite note: {pe}")
+
+            # 3. Synchronize with Legacy companion database and CSV
+            try:
+                from modules.db_manager import insert_new_shipment_to_db
+                insert_new_shipment_to_db(new_record)
+            except Exception:
+                pass
 
             new_df = pd.concat([df, pd.DataFrame([new_record])], ignore_index=True)
             new_df.to_csv(SAMPLE_DATA_PATH, index=False)
 
-            try:
-                from modules.db_manager import insert_new_shipment_to_db
-                insert_new_shipment_to_db(new_record)
-            except Exception as dbe:
-                st.warning(f"Database notice: {dbe}")
-
             st.session_state["new_shipment_added_msg"] = (
-                f"✓ Shipment {n_id} ({n_orig} ➔ {n_dest} via {n_mode}) successfully registered in database/shipments.db! "
-                f"Planned Transit: {n_exp} days | Distance: {n_dist:,} km."
+                f"✓ Shipment {n_id} ({n_orig} ➔ {n_dest}) successfully saved in `database/logiai.db`! "
+                f"Predicted Risk Score: **{pred_score}/10** ({pred_risk_cat}) | SLA: **{pred_sla_status}** | Priority: **{n_pri}**."
             )
             st.rerun()
 

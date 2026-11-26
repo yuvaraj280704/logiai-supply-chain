@@ -31,11 +31,22 @@ from modules.data_sources_page import render_data_sources_page
 from modules.model_page import render_model_page
 from modules.settings_page import render_settings_page
 
+# SQLite Multi-Modal Subsystems
+from database.database_manager import init_database_ecosystem
+from modules.fleet_management import render_fleet_management_page
+from modules.driver_management import render_driver_management_page
+from modules.smart_assignment import render_smart_assignment_page
+from modules.vehicle_breakdown_prediction import render_vehicle_breakdown_page
+from modules.shipment_priority import render_shipment_priority_page
+from modules.ai_training_management import render_ai_training_management_page
+from modules.database_management_page import render_database_management_page
+
 # 3. Apply custom CSS styling for Dark Navy Sidebar & Modern Light UI
 apply_custom_styles()
 
-# 4. Initialize User Accounts CSV
+# 4. Initialize User Accounts CSV & Primary SQLite Ecosystem
 init_users_file()
+init_database_ecosystem()
 
 # 5. Session State Authentication Guard
 if "authenticated" not in st.session_state:
@@ -99,15 +110,20 @@ with st.sidebar:
     st.divider()
     st.caption("NAVIGATION")
 
-    # 8 Navigation Pages matching Section 3 A
+    # Comprehensive Navigation Menu matching all operational modules
     nav_options = [
         "📊 Dashboard",
         "📦 Shipments",
+        "⚡ Shipment Priority",
+        "🚚 Fleet Management",
+        "👨‍✈️ Driver Performance",
+        "🎯 Smart Assignment",
+        "⚙️ Breakdown Diagnostics",
         "⚠️ Risk Analysis",
         "📈 Analytics",
         "📑 Reports",
-        "🗄️ Data Sources",
-        "🧠 Model Performance",
+        "🧠 AI Model Training & Management",
+        "🗄️ Database Management",
         "⚙️ Settings"
     ]
 
@@ -124,11 +140,11 @@ with st.sidebar:
     # System Status Badge in Sidebar Footer
     footer_html = (
         f'<div style="background: rgba(255,255,255,0.05); padding: 12px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.08);">'
-        f'<div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px;"><span style="color: #94A3B8; font-size: 0.76rem; font-weight: 600;">AI ENGINE</span><span style="color: #10B981; font-size: 0.74rem; font-weight: 700;">● ONLINE</span></div>'
-        f'<div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px;"><span style="color: #94A3B8; font-size: 0.76rem;">Dataset:</span><span style="color: #FFFFFF; font-size: 0.76rem; font-weight: 600;">{len(df):,} records</span></div>'
-        f'<div style="display: flex; align-items: center; justify-content: space-between;"><span style="color: #94A3B8; font-size: 0.76rem;">Models:</span><span style="color: #60A5FA; font-size: 0.76rem; font-weight: 600;">4 Active RF</span></div>'
+        f'<div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px;"><span style="color: #94A3B8; font-size: 0.76rem; font-weight: 600;">AI & SQLITE</span><span style="color: #10B981; font-size: 0.74rem; font-weight: 700;">● ONLINE</span></div>'
+        f'<div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px;"><span style="color: #94A3B8; font-size: 0.76rem;">Database:</span><span style="color: #FFFFFF; font-size: 0.76rem; font-weight: 600;">logiai.db</span></div>'
+        f'<div style="display: flex; align-items: center; justify-content: space-between;"><span style="color: #94A3B8; font-size: 0.76rem;">Models:</span><span style="color: #60A5FA; font-size: 0.76rem; font-weight: 600;">5 Active RF</span></div>'
         f'</div>'
-        f'<div style="text-align: center; margin-top: 15px; color: #64748B; font-size: 0.72rem;">LogiAI Enterprise v2.4.0<br>Autonomous Supply Chain AI</div>'
+        f'<div style="text-align: center; margin-top: 15px; color: #64748B; font-size: 0.72rem;">LogiAI Enterprise v2.5.0<br>SQLite Autonomous Supply Chain AI</div>'
     )
     st.markdown(footer_html, unsafe_allow_html=True)
 
@@ -137,15 +153,25 @@ if selected_nav == "📊 Dashboard":
     render_dashboard_page(df)
 elif selected_nav == "📦 Shipments":
     render_shipment_page(df)
+elif selected_nav == "⚡ Shipment Priority":
+    render_shipment_priority_page()
+elif selected_nav == "🚚 Fleet Management":
+    render_fleet_management_page()
+elif selected_nav == "👨‍✈️ Driver Performance":
+    render_driver_management_page()
+elif selected_nav == "🎯 Smart Assignment":
+    render_smart_assignment_page()
+elif selected_nav == "⚙️ Breakdown Diagnostics":
+    render_vehicle_breakdown_page()
 elif selected_nav in ["⚠️ Risk Analysis", "⚠️ Risk Alerts"]:
     render_risk_analysis_page(df)
 elif selected_nav == "📈 Analytics":
     render_analytics_page(df)
 elif selected_nav == "📑 Reports":
     render_reports_page(df)
-elif selected_nav == "🗄️ Data Sources":
-    render_data_sources_page(df)
-elif selected_nav == "🧠 Model Performance":
-    render_model_page(df)
+elif selected_nav in ["🧠 AI Model Training & Management", "🧠 Model Performance"]:
+    render_ai_training_management_page()
+elif selected_nav in ["🗄️ Database Management", "🗄️ Data Sources"]:
+    render_database_management_page()
 elif selected_nav == "⚙️ Settings":
     render_settings_page()

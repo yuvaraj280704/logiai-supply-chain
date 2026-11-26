@@ -1,4 +1,10 @@
 log_id,timestamp,shipment_id,origin,destination,transportation_mode,predicted_risk_score,predicted_risk_level,predicted_sla_breach,sla_breach_probability,predicted_solution_action,alternative_asset_recommended
+27.0,2026-11-26 11:36:13,SHP-8772,Mumbai,Frankfurt,Air,5,Medium Risk,Yes,70.2%,Alternative Flight Re-booking,Flight EK-501 (Bellyhold Boeing 777-300ER - Departure: +2h 15m)
+26.0,2026-11-24 12:39:35,SHP-1012,Shanghai,Singapore,Sea,4,Medium Risk,Yes,71.4%,Alternative Port Divert,Ningbo-Zhoushan Port & Taicang Feeder Berth
+25.0,2026-11-24 12:39:29,SHP-8092,Mumbai,Frankfurt,Air,5,Medium Risk,Yes,70.2%,Alternative Flight Re-booking,Flight EK-501 (Bellyhold Boeing 777-300ER - Departure: +2h 15m)
+24.0,2026-11-23 10:56:47,SHP-8092,Mumbai,Frankfurt,Air,5,Medium Risk,Yes,70.2%,Alternative Flight Re-booking,Flight EK-501 (Bellyhold Boeing 777-300ER - Departure: +2h 15m)
+23.0,2026-11-23 10:56:33,SHP-8772,Mumbai,Frankfurt,Air,5,Medium Risk,Yes,70.2%,Alternative Flight Re-booking,Flight EK-501 (Bellyhold Boeing 777-300ER - Departure: +2h 15m)
+22.0,2026-11-20 14:13:06,SHP-8092,Mumbai,Frankfurt,Air,5,Medium Risk,Yes,70.2%,Alternative Flight Re-booking,Flight EK-501 (Bellyhold Boeing 777-300ER - Departure: +2h 15m)
 21.0,2026-11-19 12:01:23,SHP-9426,Mumbai,Frankfurt,Air,5,Medium Risk,Yes,70.2%,Alternative Flight Re-booking,Flight EK-501 (Bellyhold Boeing 777-300ER - Departure: +2h 15m)
 20.0,2026-11-19 11:47:43,SHP-8092,Mumbai,Frankfurt,Air,5,Medium Risk,Yes,70.2%,Alternative Flight Re-booking,Flight EK-501 (Bellyhold Boeing 777-300ER - Departure: +2h 15m)
 19.0,2026-11-19 11:47:41,SHP-8772,Mumbai,Frankfurt,Air,5,Medium Risk,Yes,70.2%,Alternative Flight Re-booking,Flight EK-501 (Bellyhold Boeing 777-300ER - Departure: +2h 15m)
@@ -20,4 +26,4 @@ log_id,timestamp,shipment_id,origin,destination,transportation_mode,predicted_ri
 3.0,2026-11-18 07:10:52,SHP-1002,Dubai,Mumbai,Sea,8,High Risk,Yes,89.9%,Alternative Port Divert,Sharjah Port Khalid / Khorfakkan Deep Sea Terminal
 2.0,2026-11-18 07:07:01,SHP-8772,Mumbai,Frankfurt,Air,5,Medium Risk,Yes,70.2%,Alternative Flight Re-booking,Flight EK-501 (Bellyhold Boeing 777-300ER - Departure: +2h 15m)
 1.0,2026-11-17 23:17:34,SHP-8772,Mumbai,Frankfurt,Air,5,Medium Risk,Yes,70.2%,Alternative Flight Re-booking,Flight EK-501 (Bellyhold Boeing 777-300ER - Departure: +2h 15m)
-,2026-11-19 12:01:23,SHP-9426,Mumbai,Frankfurt,Air,5,Medium Risk,Yes,70.2%,Alternative Flight Re-booking,Flight EK-501 (Bellyhold Boeing 777-300ER - Departure: +2h 15m)
+,2026-11-26 11:36:13,SHP-8772,Mumbai,Frankfurt,Air,5,Medium Risk,Yes,70.2%,Alternative Flight Re-booking,Flight EK-501 (Bellyhold Boeing 777-300ER - Departure: +2h 15m)

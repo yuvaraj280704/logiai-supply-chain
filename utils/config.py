@@ -10,27 +10,35 @@ DATA_DIR = BASE_DIR / "data"
 DATABASE_DIR = BASE_DIR / "database"
 MODELS_DIR = BASE_DIR / "models"
 ASSETS_DIR = BASE_DIR / "assets"
+BACKUPS_DIR = BASE_DIR / "backups"
 
 DATA_DIR.mkdir(parents=True, exist_ok=True)
 DATABASE_DIR.mkdir(parents=True, exist_ok=True)
 MODELS_DIR.mkdir(parents=True, exist_ok=True)
 ASSETS_DIR.mkdir(parents=True, exist_ok=True)
+BACKUPS_DIR.mkdir(parents=True, exist_ok=True)
 
 # File & Database Paths
 SAMPLE_DATA_PATH = DATA_DIR / "sample_shipments.csv"
 PREDICTION_HISTORY_PATH = DATA_DIR / "prediction_history.csv"
 USERS_CSV_PATH = DATA_DIR / "users.csv"
 
-# Three Separate SQLite Databases
+# Primary Permanent SQLite Database
+PRIMARY_DB_PATH = DATABASE_DIR / "logiai.db"
+
+# Legacy / Companion Databases (Maintained for Seamless Backward Compatibility)
 SHIPMENTS_DB_PATH = DATABASE_DIR / "shipments.db"
 RISK_ANALYSIS_DB_PATH = DATABASE_DIR / "risk_analysis.db"
 AI_SOLUTIONS_DB_PATH = DATABASE_DIR / "ai_solutions.db"
 
+# Machine Learning Model Paths
 RISK_CLASSIFIER_PATH = MODELS_DIR / "risk_classifier.pkl"
 RISK_REGRESSOR_PATH = MODELS_DIR / "risk_score_regressor.pkl"
 SLA_PREDICTOR_PATH = MODELS_DIR / "sla_predictor.pkl"
 SOLUTION_RECOMMENDER_PATH = MODELS_DIR / "solution_recommender.pkl"
+VEHICLE_BREAKDOWN_MODEL_PATH = MODELS_DIR / "vehicle_breakdown_model.pkl"
 MODEL_METRICS_PATH = MODELS_DIR / "model_metrics.json"
+MODEL_METADATA_PATH = MODELS_DIR / "model_metadata.json"
 LOGO_PATH = ASSETS_DIR / "logo.png"
 
 # Brand Color Palette
@@ -53,6 +61,32 @@ THEME = {
 # Categorical Options
 TRANSPORTATION_MODES = ["Road", "Air", "Sea", "Rail"]
 WEATHER_CONDITIONS = ["Clear", "Rain", "Heavy Rain", "Storm", "Snow", "Fog"]
+
+PRODUCT_CATEGORIES = [
+    "High-Tech Electronics",
+    "Pharmaceuticals & Cold Chain",
+    "Industrial Machinery",
+    "Automotive Parts",
+    "Consumer Retail & Apparel",
+    "Perishables & Food",
+    "Chemicals & Raw Materials"
+]
+
+SHIPMENT_PRIORITIES = ["Critical", "High", "Medium", "Low"]
+URGENCY_LEVELS = ["Emergency Overnight", "Next-Day Priority", "Express", "Standard"]
+
+VEHICLE_TYPES = [
+    "Heavy Duty Truck",
+    "Medium Van",
+    "Light Commercial Van",
+    "Cargo Widebody Aircraft",
+    "Container Freight Vessel",
+    "Intermodal Freight Rail"
+]
+
+VEHICLE_CONDITIONS = ["Excellent", "Good", "Fair", "Needs Maintenance", "Critical Attention"]
+VEHICLE_STATUSES = ["Available", "On Trip", "In Maintenance", "Out of Service"]
+DRIVER_STATUSES = ["Available", "On Duty", "On Leave", "Resting"]
 
 LOGISTICS_HUBS = [
     "Mumbai", "Delhi", "Bangalore", "Chennai", "Hyderabad",
