@@ -406,7 +406,7 @@ def render_shipment_page(df: pd.DataFrame):
 
             st.session_state["new_shipment_added_msg"] = (
                 f"✓ Shipment {n_id} ({n_orig} ➔ {n_dest}) successfully saved in `database/logiai.db`! "
-                f"Predicted Risk Score: **{pred_score}/10** ({pred_risk_cat}) | SLA: **{pred_sla_status}** | Priority: **{n_pri}**."
+                f"Predicted Risk Score: **{pred_score}/10** ({pred_risk_cat}) | SLA: **{pred_sla_status}**."
             )
             st.rerun()
 
