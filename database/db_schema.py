@@ -1,7 +1,7 @@
 """
 LogiAI - Physical SQLite Database Schema Definitions
 Database File: database/logiai.db
-Defines relational DDL schemas, indexes, and constraints for all 10 core tables:
+Defines relational DDL schemas, indexes, and constraints for all 9 core tables:
 1. shipments
 2. vehicles
 3. drivers
@@ -9,13 +9,12 @@ Defines relational DDL schemas, indexes, and constraints for all 10 core tables:
 5. vehicle_maintenance
 6. vehicle_breakdown_predictions
 7. shipment_assignments
-8. shipment_priority_history
-9. ai_prediction_history
-10. ai_training_history
+8. ai_prediction_history
+9. ai_training_history
 """
 import sqlite3
 
-SCHEMA_STATEMENTS = [
+SCHEMA_STATEMENTS= [
     # 1. SHIPMENTS TABLE
     """
     CREATE TABLE IF NOT EXISTS shipments (
@@ -163,20 +162,7 @@ SCHEMA_STATEMENTS = [
     );
     """,
 
-    # 8. SHIPMENT PRIORITY HISTORY TABLE
-    """
-    CREATE TABLE IF NOT EXISTS shipment_priority_history (
-        priority_id TEXT PRIMARY KEY,
-        shipment_id TEXT NOT NULL,
-        previous_priority TEXT NOT NULL,
-        new_priority TEXT NOT NULL,
-        priority_reason TEXT NOT NULL,
-        updated_date TEXT NOT NULL,
-        FOREIGN KEY (shipment_id) REFERENCES shipments(shipment_id) ON DELETE CASCADE
-    );
-    """,
-
-    # 9. AI PREDICTION HISTORY TABLE
+    # 8. AI PREDICTION HISTORY TABLE
     """
     CREATE TABLE IF NOT EXISTS ai_prediction_history (
         prediction_id TEXT PRIMARY KEY,
@@ -190,7 +176,7 @@ SCHEMA_STATEMENTS = [
     );
     """,
 
-    # 10. AI TRAINING HISTORY TABLE
+    # 9. AI TRAINING HISTORY TABLE
     """
     CREATE TABLE IF NOT EXISTS ai_training_history (
         training_id TEXT PRIMARY KEY,
@@ -211,7 +197,6 @@ SCHEMA_STATEMENTS = [
 ]
 
 INDEX_STATEMENTS = [
-    "CREATE INDEX IF NOT EXISTS idx_shipments_priority ON shipments(shipment_priority);",
     "CREATE INDEX IF NOT EXISTS idx_shipments_verified ON shipments(is_verified_outcome);",
     "CREATE INDEX IF NOT EXISTS idx_shipments_created ON shipments(created_date);",
     "CREATE INDEX IF NOT EXISTS idx_vehicles_availability ON vehicles(availability);",
@@ -219,7 +204,6 @@ INDEX_STATEMENTS = [
     "CREATE INDEX IF NOT EXISTS idx_deliveries_driver ON driver_deliveries(driver_id);",
     "CREATE INDEX IF NOT EXISTS idx_maintenance_vehicle ON vehicle_maintenance(vehicle_id);",
     "CREATE INDEX IF NOT EXISTS idx_assignments_shipment ON shipment_assignments(shipment_id);",
-    "CREATE INDEX IF NOT EXISTS idx_priority_history_shipment ON shipment_priority_history(shipment_id);",
     "CREATE INDEX IF NOT EXISTS idx_ai_history_shipment ON ai_prediction_history(shipment_id);",
     "CREATE INDEX IF NOT EXISTS idx_training_history_model ON ai_training_history(model_name);"
 ]

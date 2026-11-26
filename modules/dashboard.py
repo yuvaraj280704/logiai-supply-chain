@@ -272,30 +272,29 @@ def render_dashboard_page(df: pd.DataFrame):
 
     kpis = calculate_kpis(df)
     total_shp = db_stats.get("total_shipments", kpis["total_shipments"])
-    crit_shp = db_stats.get("critical_shipments", kpis["high_risk"])
-    high_shp = db_stats.get("high_priority_shipments", kpis["medium_risk"])
+    crit_shp = db_stats.get("high_risk", kpis["high_risk"])
+    med_shp = db_stats.get("medium_risk", kpis["medium_risk"])
+    low_shp = db_stats.get("low_risk", kpis["low_risk"])
     delayed_shp = db_stats.get("delayed_shipments", kpis["sla_breaches"])
-    ontime_shp = db_stats.get("ontime_shipments", max(0, total_shp - delayed_shp))
 
-    # Row 1: Shipment Priority & Delivery Integrity Cards
+    # Row 1: Shipment Risk & Delivery Integrity Cards
     col1, col2, col3, col4, col5 = st.columns(5)
     with col1:
         with st.container(border=True):
             st.metric("Total Shipments", f"{total_shp:,}", "Active Fleet Manifest")
     with col2:
         with st.container(border=True):
-            st.metric("Critical Priority", f"{crit_shp:,}", "Urgent Telematics", delta_color="inverse")
+            st.metric("High Risk (8-10)", f"{crit_shp:,}", f"{round((crit_shp / max(1, total_shp)) * 100, 1)}% Critical", delta_color="inverse")
     with col3:
         with st.container(border=True):
-            st.metric("High Priority", f"{high_shp:,}", "Priority Corridor")
+            st.metric("Medium Risk (4-7)", f"{med_shp:,}", f"{round((med_shp / max(1, total_shp)) * 100, 1)}% Advisory", delta_color="off")
     with col4:
         with st.container(border=True):
-            delayed_pct = round((delayed_shp / max(1, total_shp)) * 100, 1)
-            st.metric("Delayed / Breached", f"{delayed_shp:,}", f"{delayed_pct}% Delayed", delta_color="inverse")
+            st.metric("Low Risk (1-3)", f"{low_shp:,}", f"{round((low_shp / max(1, total_shp)) * 100, 1)}% Nominal", delta_color="normal")
     with col5:
         with st.container(border=True):
-            ontime_pct = round((ontime_shp / max(1, total_shp)) * 100, 1)
-            st.metric("On-Time Deliveries", f"{ontime_shp:,}", f"{ontime_pct}% On Schedule", delta_color="normal")
+            delayed_pct = round((delayed_shp / max(1, total_shp)) * 100, 1)
+            st.metric("Predicted SLA Breaches", f"{delayed_shp:,}", f"{delayed_pct}% Delayed", delta_color="inverse")
 
     # Row 2: Fleet Telematics, Drivers & Maintenance Live Status from SQLite
     if db_stats:

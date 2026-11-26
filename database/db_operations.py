@@ -580,7 +580,6 @@ def get_all_assignments(limit: int = 300) -> pd.DataFrame:
             sa.assignment_id,
             sa.shipment_id,
             s.origin || ' ➔ ' || s.destination AS corridor,
-            s.shipment_priority,
             sa.vehicle_id,
             v.vehicle_number,
             v.vehicle_type,
@@ -599,37 +598,7 @@ def get_all_assignments(limit: int = 300) -> pd.DataFrame:
         conn.close()
 
 # =============================================================================
-# 8. SHIPMENT PRIORITY HISTORY
-# =============================================================================
-
-def record_priority_change(shipment_id: str, prev_pri: str, new_pri: str, reason: str):
-    """Records an audit trail whenever a shipment priority is altered."""
-    p_id = f"PRI-{int(datetime.now().timestamp()) % 1000000:06d}"
-    now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-    
-    with get_connection() as conn:
-        conn.execute("""
-        INSERT INTO shipment_priority_history (
-            priority_id, shipment_id, previous_priority, new_priority, priority_reason, updated_date
-        ) VALUES (?, ?, ?, ?, ?, ?);
-        """, (p_id, shipment_id, prev_pri, new_pri, reason, now_str))
-        conn.execute("UPDATE shipments SET shipment_priority = ? WHERE shipment_id = ?", (new_pri, shipment_id))
-
-def get_priority_history(shipment_id: Optional[str] = None) -> pd.DataFrame:
-    """Retrieves priority change history."""
-    conn = get_db_connection()
-    try:
-        if shipment_id:
-            sql = "SELECT * FROM shipment_priority_history WHERE shipment_id = ? ORDER BY updated_date DESC"
-            return pd.read_sql_query(sql, conn, params=(shipment_id,))
-        else:
-            sql = "SELECT * FROM shipment_priority_history ORDER BY updated_date DESC LIMIT 500"
-            return pd.read_sql_query(sql, conn)
-    finally:
-        conn.close()
-
-# =============================================================================
-# 9. AI PREDICTION & TRAINING HISTORY
+# 8. AI PREDICTION & TRAINING HISTORY
 # =============================================================================
 
 def record_ai_prediction(pred: Dict[str, Any]) -> str:
@@ -723,10 +692,9 @@ def get_dashboard_summary_stats() -> Dict[str, Any]:
         cursor.execute("""
         SELECT 
             COUNT(*) AS total_shipments,
-            SUM(CASE WHEN shipment_priority = 'Critical' THEN 1 ELSE 0 END) AS critical_count,
-            SUM(CASE WHEN shipment_priority = 'High' THEN 1 ELSE 0 END) AS high_priority_count,
-            SUM(CASE WHEN shipment_priority = 'Medium' THEN 1 ELSE 0 END) AS medium_priority_count,
-            SUM(CASE WHEN shipment_priority = 'Low' THEN 1 ELSE 0 END) AS low_priority_count,
+            SUM(CASE WHEN risk_score >= 8 OR risk_category = 'High Risk' THEN 1 ELSE 0 END) AS high_risk_count,
+            SUM(CASE WHEN (risk_score >= 4 AND risk_score < 8) OR risk_category = 'Medium Risk' THEN 1 ELSE 0 END) AS medium_risk_count,
+            SUM(CASE WHEN risk_score < 4 OR risk_category = 'Low Risk' THEN 1 ELSE 0 END) AS low_risk_count,
             SUM(CASE WHEN sla_breach = 1 OR sla_status LIKE '%Breach%' THEN 1 ELSE 0 END) AS delayed_count,
             SUM(CASE WHEN sla_breach = 0 AND (sla_status NOT LIKE '%Breach%' OR sla_status IS NULL) THEN 1 ELSE 0 END) AS ontime_count,
             SUM(CASE WHEN is_verified_outcome = 1 THEN 1 ELSE 0 END) AS verified_outcomes_count
@@ -757,10 +725,9 @@ def get_dashboard_summary_stats() -> Dict[str, Any]:
         
         return {
             "total_shipments": s_row["total_shipments"] if s_row else 0,
-            "critical_shipments": s_row["critical_count"] if s_row else 0,
-            "high_priority_shipments": s_row["high_priority_count"] if s_row else 0,
-            "medium_priority_shipments": s_row["medium_priority_count"] if s_row else 0,
-            "low_priority_shipments": s_row["low_priority_count"] if s_row else 0,
+            "high_risk": s_row["high_risk_count"] if s_row else 0,
+            "medium_risk": s_row["medium_risk_count"] if s_row else 0,
+            "low_risk": s_row["low_risk_count"] if s_row else 0,
             "delayed_shipments": s_row["delayed_count"] if s_row else 0,
             "ontime_shipments": s_row["ontime_count"] if s_row else 0,
             "verified_historical_count": s_row["verified_outcomes_count"] if s_row else 0,

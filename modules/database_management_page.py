@@ -71,7 +71,6 @@ def render_database_management_page():
             "vehicle_maintenance": "Workshop service logs, maintenance costs, mileage at service, and next due service dates.",
             "vehicle_breakdown_predictions": "AI mechanical sensor diagnostics (temperature, battery health, wear) and breakdown probabilities.",
             "shipment_assignments": "Confirmed smart dispatch pairings matching shipments with optimal vehicles and operators.",
-            "shipment_priority_history": "Audit log of all priority adjustments (Critical, High, Medium, Low) and operational justifications.",
             "ai_prediction_history": "Real-time AI risk and SLA prediction history logged at registration.",
             "ai_training_history": "Supervised model training and retraining performance metrics and dataset sources."
         }

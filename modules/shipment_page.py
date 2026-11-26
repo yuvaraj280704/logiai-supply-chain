@@ -12,7 +12,7 @@ import plotly.express as px
 import plotly.graph_objects as go
 from utils.config import (
     THEME, TRANSPORTATION_MODES, WEATHER_CONDITIONS, LOGISTICS_HUBS,
-    SAMPLE_DATA_PATH, PRODUCT_CATEGORIES, SHIPMENT_PRIORITIES, URGENCY_LEVELS
+    SAMPLE_DATA_PATH, PRODUCT_CATEGORIES, URGENCY_LEVELS
 )
 from utils.helper import (
     get_mode_icon, get_weather_icon
@@ -311,11 +311,7 @@ def render_shipment_page(df: pd.DataFrame):
             with d4:
                 n_dist = st.number_input("Distance (km)", 50, 20000, 1200, key="add_dist_box")
 
-            e1, e2 = st.columns(2)
-            with e1:
-                n_exp = st.number_input("Expected Transit Days", 1, 60, 4, key="add_exp_box")
-            with e2:
-                n_pri = st.selectbox("Assigned Shipment Priority", SHIPMENT_PRIORITIES, index=2, key="add_pri_box")
+            n_exp = st.number_input("Expected Transit Days", 1, 60, 4, key="add_exp_box")
 
             add_submit = st.form_submit_button("🚀 Save New Shipment to Database & Run AI Evaluation", use_container_width=True, type="primary")
 
@@ -332,7 +328,6 @@ def render_shipment_page(df: pd.DataFrame):
                 "product_value": n_val,
                 "shipment_weight": n_wt,
                 "urgency_level": n_urg,
-                "shipment_priority": n_pri,
                 "weather_condition": n_weath,
                 "weather_severity": n_weath_sev,
                 "traffic_congestion": n_traf,

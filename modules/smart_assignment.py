@@ -31,7 +31,6 @@ def compute_smart_recommendations(shipment: dict, avail_vehicles: pd.DataFrame, 
     recommendations = []
     shp_mode = str(shipment.get("transport_mode") or shipment.get("transportation_mode") or "Road")
     shp_weight = float(shipment.get("shipment_weight", 1000.0))
-    shp_priority = str(shipment.get("shipment_priority", "Medium"))
     
     if avail_vehicles.empty or rated_drivers.empty:
         return []
@@ -72,8 +71,6 @@ def compute_smart_recommendations(shipment: dict, avail_vehicles: pd.DataFrame, 
                 reasons.append("Pristine vehicle telematics")
             if drv_ontime >= 90.0:
                 reasons.append(f"Top-tier driver reliability ({drv_ontime}%)")
-            if shp_priority in ["Critical", "High"]:
-                reasons.append(f"Priority escalated ({shp_priority}) allocation")
 
             recommendations.append({
                 "vehicle_id": v["vehicle_id"],
@@ -138,7 +135,7 @@ def render_smart_assignment_page():
         s_col1, s_col2 = st.columns([1.5, 1])
         with s_col1:
             shipment_options = [
-                f"{r['shipment_id']} | {r['origin']} ➔ {r['destination']} | {r['transportation_mode']} | Priority: {r['shipment_priority']}"
+                f"{r['shipment_id']} | {r['origin']} ➔ {r['destination']} | {r['transportation_mode']}"
                 for _, r in shipments_df.head(100).iterrows()
             ]
             selected_shp_str = st.selectbox("Select Target Shipment for Dispatch Allocation", shipment_options)
@@ -148,7 +145,7 @@ def render_smart_assignment_page():
         with s_col2:
             st.info(
                 f"**Corridor:** {sel_shipment.get('origin')} ➔ {sel_shipment.get('destination')}\n\n"
-                f"**Priority:** `{sel_shipment.get('shipment_priority')}` | **Mode:** `{sel_shipment.get('transportation_mode')}` | **Weight:** `{sel_shipment.get('shipment_weight', 500)} kg`"
+                f"**Mode:** `{sel_shipment.get('transportation_mode')}` | **Weight:** `{sel_shipment.get('shipment_weight', 500)} kg` | **Urgency:** `{sel_shipment.get('urgency_level', 'Standard')}`"
             )
 
         st.divider()
@@ -198,7 +195,6 @@ def render_smart_assignment_page():
                     "assignment_id": "Dispatch ID",
                     "shipment_id": "Shipment",
                     "corridor": "Transit Corridor",
-                    "shipment_priority": "Priority",
                     "vehicle_number": "Vehicle Plate",
                     "vehicle_type": "Vehicle Type",
                     "driver_name": "Assigned Operator",

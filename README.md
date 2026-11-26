@@ -12,16 +12,15 @@
 - **Physical Local File:** Stored at `database/logiai.db` inside your project directory.
 - **Relational Integrity:** Fully relational database enforcing Foreign Key constraints (`PRAGMA foreign_keys = ON`), transactions (`BEGIN / COMMIT / ROLLBACK`), and Write-Ahead Logging (`WAL`).
 - **10 Core Tables:**
-  1. `shipments` – Multi-modal shipment telemetry, deadlines, priority, and verified delivery outcomes.
+  1. `shipments` – Multi-modal shipment telemetry, deadlines, and verified delivery outcomes.
   2. `vehicles` – Commercial fleet registry (Trucks, Vans, Aircraft, Rail, Marine) with mileage and service windows.
   3. `drivers` – Professional commercial drivers, license credentials, and availability.
   4. `driver_deliveries` – Ground-truth delivery logs, actual timestamps, on-time status, and distance traveled.
   5. `vehicle_maintenance` – Workshop service records, maintenance costs, and service schedules.
   6. `vehicle_breakdown_predictions` – Sensor diagnostics (engine temp, battery health, tire wear) and breakdown probabilities.
   7. `shipment_assignments` – Confirmed smart dispatch pairings connecting shipments with optimal vehicles and drivers.
-  8. `shipment_priority_history` – Audit trail of all priority adjustments (Critical, High, Medium, Low).
-  9. `ai_prediction_history` – Real-time AI risk and SLA predictions logged at registration.
-  10. `ai_training_history` – Supervised model training metrics, versions, and verified dataset source attribution.
+  8. `ai_prediction_history` – Real-time AI risk and SLA predictions logged at registration.
+  9. `ai_training_history` – Supervised model training metrics, versions, and verified dataset source attribution.
 
 ### 2. AI Training Directly from SQLite
 - **Direct Database Ingestion:** AI models retrieve training datasets directly from `database/logiai.db` via SQL queries.
@@ -105,7 +104,6 @@ LogiAI/
 ├── modules/
 │   ├── dashboard.py                   # Executive dashboard with direct SQLite KPIs
 │   ├── shipment_page.py               # Shipment directory & database registration
-│   ├── shipment_priority.py           # Priority allocation & audit history
 │   ├── fleet_management.py            # Fleet inventory & maintenance logs
 │   ├── driver_management.py           # Driver registry & delivery outcome logging
 │   ├── driver_performance.py          # Driver scorecard & ranking engine

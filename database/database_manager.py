@@ -20,7 +20,7 @@ from database.db_schema import create_all_tables
 from utils.config import (
     BACKUPS_DIR, SAMPLE_DATA_PATH, DATA_DIR, LOGISTICS_HUBS,
     TRANSPORTATION_MODES, WEATHER_CONDITIONS, PRODUCT_CATEGORIES,
-    SHIPMENT_PRIORITIES, URGENCY_LEVELS, VEHICLE_TYPES
+    URGENCY_LEVELS, VEHICLE_TYPES
 )
 
 def init_database_ecosystem() -> Dict[str, Any]:
@@ -36,6 +36,8 @@ def init_database_ecosystem() -> Dict[str, Any]:
     try:
         # 1. Create all schemas & indexes
         create_all_tables(conn)
+        conn.execute("DROP TABLE IF EXISTS shipment_priority_history;")
+        conn.commit()
         
         # 2. Check if shipments table has data
         cursor = conn.cursor()
@@ -85,9 +87,8 @@ def migrate_initial_shipments(conn: sqlite3.Connection):
     now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     cursor = conn.cursor()
     
-    # Priority & category generators
+    # Category & urgency generators
     cat_cycle = PRODUCT_CATEGORIES * ((len(df) // len(PRODUCT_CATEGORIES)) + 1)
-    pri_cycle = SHIPMENT_PRIORITIES * ((len(df) // len(SHIPMENT_PRIORITIES)) + 1)
     urg_cycle = URGENCY_LEVELS * ((len(df) // len(URGENCY_LEVELS)) + 1)
     
     insert_sql = """
@@ -116,16 +117,7 @@ def migrate_initial_shipments(conn: sqlite3.Connection):
         risk_cat = get_risk_category(score)
         sla_breach = int(row.get("sla_breach", 0))
         sla_status = "⚠️ Breached" if sla_breach == 1 else "✓ On-Time"
-        
-        # Priority mapping: high risk gets elevated priority
-        if score >= 8:
-            priority = "Critical"
-        elif score >= 6:
-            priority = "High"
-        elif score >= 4:
-            priority = "Medium"
-        else:
-            priority = "Low"
+        priority = "Standard"
             
         dist = float(row.get("shipment_distance", 1200.0))
         exp_days = float(row.get("expected_delivery_days", 4.0))
@@ -377,7 +369,7 @@ def get_database_info() -> Dict[str, Any]:
         tables = [
             "shipments", "vehicles", "drivers", "driver_deliveries",
             "vehicle_maintenance", "vehicle_breakdown_predictions",
-            "shipment_assignments", "shipment_priority_history",
+            "shipment_assignments",
             "ai_prediction_history", "ai_training_history"
         ]
         

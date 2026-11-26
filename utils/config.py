@@ -72,7 +72,6 @@ PRODUCT_CATEGORIES = [
     "Chemicals & Raw Materials"
 ]
 
-SHIPMENT_PRIORITIES = ["Critical", "High", "Medium", "Low"]
 URGENCY_LEVELS = ["Emergency Overnight", "Next-Day Priority", "Express", "Standard"]
 
 VEHICLE_TYPES = [
