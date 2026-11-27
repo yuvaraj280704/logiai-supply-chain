@@ -58,12 +58,12 @@ def render_shipment_tracking_page():
         st.markdown("**Quick Sample Lookups:**")
         sample_cols = st.columns(6)
         samples = [
-            ("SHP-1001 (Assigned)", "SHP-1001"),
-            ("SHP-1002 (Assigned)", "SHP-1002"),
-            ("SHP-1003 (Assigned)", "SHP-1003"),
-            ("SHP-2200 (Dispatch)", "SHP-2200"),
-            ("SHP-1180 (Unassigned)", "SHP-1180"),
-            ("SHP-99999 (Invalid)", "SHP-99999")
+            ("🛣️ SHP-1109 (Road)", "SHP-1109"),
+            ("🛣️ SHP-1018 (Road)", "SHP-1018"),
+            ("🛣️ SHP-1022 (Road)", "SHP-1022"),
+            ("🛣️ SHP-1046 (Road)", "SHP-1046"),
+            ("🛣️ SHP-1079 (Road)", "SHP-1079"),
+            ("⚠️ SHP-1180 (Unassigned)", "SHP-1180")
         ]
         for idx, (label, val) in enumerate(samples):
             with sample_cols[idx]:
@@ -253,12 +253,31 @@ def render_shipment_tracking_page():
     # -------------------------------------------------------------------------
     st.write("")
     st.write("")
-    with st.expander("📋 Browse All Currently Assigned Shipments in Database", expanded=False):
+    with st.expander("📋 Browse All Currently Assigned Shipments in Database", expanded=True):
         st.caption("Quickly view all shipments that have confirmed vehicle and operator allocations in `database/logiai.db`:")
-        assigned_df = get_all_tracked_assigned_shipments(limit=100)
+        
+        mode_filter = st.radio(
+            "Filter Transportation Mode:",
+            ["🛣️ Road Freight Only", "All Modes", "✈️ Air Cargo", "🚆 Rail Freight", "🚢 Maritime"],
+            horizontal=True,
+            key="tracking_mode_filter"
+        )
+        
+        assigned_df = get_all_tracked_assigned_shipments(limit=200)
         if not assigned_df.empty:
+            filtered_df = assigned_df.copy()
+            if mode_filter == "🛣️ Road Freight Only":
+                filtered_df = filtered_df[filtered_df["transport_mode"].str.lower() == "road"]
+            elif mode_filter == "✈️ Air Cargo":
+                filtered_df = filtered_df[filtered_df["transport_mode"].str.lower() == "air"]
+            elif mode_filter == "🚆 Rail Freight":
+                filtered_df = filtered_df[filtered_df["transport_mode"].str.lower() == "rail"]
+            elif mode_filter == "🚢 Maritime":
+                filtered_df = filtered_df[filtered_df["transport_mode"].str.lower() == "sea"]
+
+            st.caption(f"Showing **{len(filtered_df)}** assigned shipments:")
             st.dataframe(
-                assigned_df.rename(columns={
+                filtered_df.rename(columns={
                     "shipment_id": "Shipment ID",
                     "corridor": "Transit Corridor",
                     "transport_mode": "Mode",
