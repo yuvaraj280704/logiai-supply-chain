@@ -597,6 +597,196 @@ def get_all_assignments(limit: int = 300) -> pd.DataFrame:
     finally:
         conn.close()
 
+def get_shipment_transportation_assignment(shipment_id: str) -> Dict[str, Any]:
+    """
+    Identifies which vehicle and driver are already assigned to a shipment.
+    Searches:
+    1. shipments table (verifies shipment existence)
+    2. shipment_assignments table (confirmed dispatch allocations)
+    3. driver_deliveries table joined with drivers and vehicles (verified delivery records)
+    Returns:
+    - {'status': 'NOT_FOUND'} if shipment does not exist in registry.
+    - {'status': 'UNASSIGNED', 'shipment': dict} if shipment exists but no assignment record exists.
+    - {'status': 'ASSIGNED', 'shipment': dict, 'vehicle': dict, 'driver': dict, 'assignment': dict} if assignment found.
+    """
+    clean_id = str(shipment_id).strip()
+    if not clean_id:
+        return {"status": "NOT_FOUND"}
+
+    conn = get_db_connection()
+    try:
+        cursor = conn.cursor()
+        
+        # 1. Verify if shipment exists
+        cursor.execute("SELECT * FROM shipments WHERE UPPER(shipment_id) = UPPER(?) LIMIT 1;", (clean_id,))
+        s_row = cursor.fetchone()
+        if not s_row:
+            return {"status": "NOT_FOUND"}
+            
+        shipment_data = dict(s_row)
+        
+        # 2. Check shipment_assignments table (primary dispatch store)
+        cursor.execute("""
+        SELECT 
+            sa.assignment_id,
+            sa.assignment_date,
+            sa.assignment_status,
+            sa.created_at AS record_created_at,
+            'shipment_assignments' AS assignment_source,
+            v.vehicle_id,
+            v.vehicle_number,
+            v.vehicle_type,
+            v.vehicle_model,
+            v.capacity,
+            v.fuel_type,
+            v.current_mileage,
+            v.vehicle_condition,
+            v.availability AS vehicle_status,
+            v.next_service_date,
+            d.driver_id,
+            d.driver_name,
+            d.license_number,
+            d.experience,
+            d.contact_number,
+            d.availability AS driver_status,
+            d.joining_date
+        FROM shipment_assignments sa
+        LEFT JOIN vehicles v ON sa.vehicle_id = v.vehicle_id
+        LEFT JOIN drivers d ON sa.driver_id = d.driver_id
+        WHERE UPPER(sa.shipment_id) = UPPER(?)
+        ORDER BY sa.created_at DESC LIMIT 1;
+        """, (clean_id,))
+        a_row = cursor.fetchone()
+        
+        # 3. If not in shipment_assignments, check driver_deliveries (delivery log store)
+        if not a_row:
+            cursor.execute("""
+            SELECT 
+                dd.delivery_id AS assignment_id,
+                dd.delivery_date AS assignment_date,
+                dd.delivery_status AS assignment_status,
+                dd.created_at AS record_created_at,
+                'driver_deliveries' AS assignment_source,
+                v.vehicle_id,
+                v.vehicle_number,
+                v.vehicle_type,
+                v.vehicle_model,
+                v.capacity,
+                v.fuel_type,
+                v.current_mileage,
+                v.vehicle_condition,
+                v.availability AS vehicle_status,
+                v.next_service_date,
+                d.driver_id,
+                d.driver_name,
+                d.license_number,
+                d.experience,
+                d.contact_number,
+                d.availability AS driver_status,
+                d.joining_date
+            FROM driver_deliveries dd
+            JOIN drivers d ON dd.driver_id = d.driver_id
+            LEFT JOIN vehicles v ON d.assigned_vehicle = v.vehicle_id
+            WHERE UPPER(dd.shipment_id) = UPPER(?)
+            ORDER BY dd.created_at DESC LIMIT 1;
+            """, (clean_id,))
+            a_row = cursor.fetchone()
+            
+        if not a_row or (not a_row["vehicle_id"] and not a_row["driver_id"]):
+            return {
+                "status": "UNASSIGNED",
+                "shipment": shipment_data
+            }
+            
+        a_dict = dict(a_row)
+        
+        vehicle_data = {
+            "vehicle_id": a_dict.get("vehicle_id") or "N/A",
+            "vehicle_number": a_dict.get("vehicle_number") or "N/A",
+            "vehicle_type": a_dict.get("vehicle_type") or "N/A",
+            "vehicle_model": a_dict.get("vehicle_model") or "N/A",
+            "capacity": a_dict.get("capacity") or 0.0,
+            "vehicle_status": a_dict.get("vehicle_status") or "Available",
+            "vehicle_condition": a_dict.get("vehicle_condition") or "Normal",
+            "fuel_type": a_dict.get("fuel_type") or "N/A",
+            "current_mileage": a_dict.get("current_mileage") or 0.0,
+            "next_service_date": a_dict.get("next_service_date") or "N/A"
+        }
+        
+        driver_data = {
+            "driver_id": a_dict.get("driver_id") or "N/A",
+            "driver_name": a_dict.get("driver_name") or "N/A",
+            "license_number": a_dict.get("license_number") or "N/A",
+            "experience": a_dict.get("experience") or 0,
+            "contact_number": a_dict.get("contact_number") or "N/A",
+            "driver_status": a_dict.get("driver_status") or "Available",
+            "joining_date": a_dict.get("joining_date") or "N/A"
+        }
+        
+        assignment_data = {
+            "assignment_id": a_dict.get("assignment_id") or "ASN-DIRECT",
+            "assignment_date": a_dict.get("assignment_date") or "N/A",
+            "assignment_status": a_dict.get("assignment_status") or "Assigned",
+            "source": a_dict.get("assignment_source")
+        }
+        
+        return {
+            "status": "ASSIGNED",
+            "shipment": shipment_data,
+            "vehicle": vehicle_data,
+            "driver": driver_data,
+            "assignment": assignment_data
+        }
+    finally:
+        conn.close()
+
+def get_all_tracked_assigned_shipments(limit: int = 150) -> pd.DataFrame:
+    """Retrieves all shipments that currently have confirmed vehicle and driver assignments."""
+    conn = get_db_connection()
+    try:
+        sql = """
+        SELECT 
+            s.shipment_id,
+            s.source_location || ' ➔ ' || s.destination_location AS corridor,
+            s.transport_mode,
+            s.shipment_weight,
+            v.vehicle_id,
+            v.vehicle_number,
+            v.vehicle_type,
+            d.driver_id,
+            d.driver_name,
+            sa.assignment_status,
+            sa.assignment_date
+        FROM shipment_assignments sa
+        JOIN shipments s ON sa.shipment_id = s.shipment_id
+        LEFT JOIN vehicles v ON sa.vehicle_id = v.vehicle_id
+        LEFT JOIN drivers d ON sa.driver_id = d.driver_id
+        UNION
+        SELECT 
+            s.shipment_id,
+            s.source_location || ' ➔ ' || s.destination_location AS corridor,
+            s.transport_mode,
+            s.shipment_weight,
+            v.vehicle_id,
+            v.vehicle_number,
+            v.vehicle_type,
+            d.driver_id,
+            d.driver_name,
+            dd.delivery_status AS assignment_status,
+            dd.delivery_date AS assignment_date
+        FROM driver_deliveries dd
+        JOIN shipments s ON dd.shipment_id = s.shipment_id
+        JOIN drivers d ON dd.driver_id = d.driver_id
+        LEFT JOIN vehicles v ON d.assigned_vehicle = v.vehicle_id
+        WHERE NOT EXISTS (
+            SELECT 1 FROM shipment_assignments sa2 WHERE sa2.shipment_id = dd.shipment_id
+        )
+        ORDER BY assignment_date DESC LIMIT ?;
+        """
+        return pd.read_sql_query(sql, conn, params=(limit,))
+    finally:
+        conn.close()
+
 # =============================================================================
 # 8. AI PREDICTION & TRAINING HISTORY
 # =============================================================================

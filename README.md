@@ -104,6 +104,7 @@ LogiAI/
 ├── modules/
 │   ├── dashboard.py                   # Executive dashboard with direct SQLite KPIs
 │   ├── shipment_page.py               # Shipment directory & database registration
+│   ├── shipment_tracking.py           # Shipment-wise vehicle & driver identification
 │   ├── fleet_management.py            # Fleet inventory & maintenance logs
 │   ├── driver_management.py           # Driver registry & delivery outcome logging
 │   ├── driver_performance.py          # Driver scorecard & ranking engine

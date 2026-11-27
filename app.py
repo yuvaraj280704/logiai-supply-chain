@@ -37,6 +37,7 @@ from modules.fleet_management import render_fleet_management_page
 from modules.driver_management import render_driver_management_page
 from modules.smart_assignment import render_smart_assignment_page
 from modules.vehicle_breakdown_prediction import render_vehicle_breakdown_page
+from modules.shipment_tracking import render_shipment_tracking_page
 from modules.ai_training_management import render_ai_training_management_page
 from modules.database_management_page import render_database_management_page
 
@@ -113,6 +114,7 @@ with st.sidebar:
     nav_options = [
         "📊 Dashboard",
         "📦 Shipments",
+        "🔍 Transportation Tracking",
         "🚚 Fleet Management",
         "👨‍✈️ Driver Performance",
         "🎯 Smart Assignment",
@@ -151,6 +153,8 @@ if selected_nav == "📊 Dashboard":
     render_dashboard_page(df)
 elif selected_nav == "📦 Shipments":
     render_shipment_page(df)
+elif selected_nav in ["🔍 Transportation Tracking", "🔍 Shipment Transportation Tracking"]:
+    render_shipment_tracking_page()
 elif selected_nav == "🚚 Fleet Management":
     render_fleet_management_page()
 elif selected_nav == "👨‍✈️ Driver Performance":
